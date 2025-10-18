@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Counting Down to Your Day, Eman</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Poppins:wght@300;600&display=swap" rel="stylesheet">
+    <style>
+        /*
+        ==================================
+        === WEBSITE CUSTOMIZATION      ===
+        ==================================
+        */
+        :root {
+            /* --- TEXT CONTENT --- */
+            --headline-text: "Every second brings me closer to your light, Eman.";
+            --subline-text: "— from the idiot who still thinks you’re magic.";
+            --final-message-text: "It’s here, Eman. Your day. My favorite one.";
+            
+            /* --- COUNTDOWN TARGET --- */
+            /* Format: "Month Day, Year HH:MM:SS" */
+            --target-date: "November 2, 2025 00:00:00";
+
+            /* --- MUSIC --- */
+            /* Replace "music.mp3" with your audio file path */
+            --audio-src: "music.mp3"; 
+
+            /* --- COLORS --- */
+            --bg-start: #FDD5D5;
+            --bg-end: #4B2C3F;
+            --text-cursive: #FFF4ED;
+            --text-timer: #FFF4ED;
+            --text-subline: #F8D7D0;
+            --glow-gold: #E8C07A;
+            --button-bg: rgba(255, 255, 255, 0.1);
+            --button-hover-bg: rgba(255, 255, 255, 0.2);
+        }
+        /*
+        ==================================
+        === END OF CUSTOMIZATION       ===
+        ==================================
+        */
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(160deg, var(--bg-start) 0%, var(--bg-end) 100%);
+            transition: background 2s ease-in-out;
+        }
+
+        body.countdown-finished {
+            background: linear-gradient(160deg, #FFDFDF 0%, #683e58 100%);
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            opacity: 0;
+            animation: fadeIn 2s 0.5s ease-out forwards;
+        }
+
+        /* Vignette Effect */
+        .vignette {
+            background: radial-gradient(ellipse at center, rgba(0,0,0,0) 50%, rgba(0,0,0,0.3) 100%);
+        }
+
+        /* Grain Effect */
+        .grain::after {
+            content: '';
+            position: absolute;
+            top: -100%; left: -100%;
+            width: 300%;
+            height: 300%;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 800 800' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+            opacity: 0.04;
+            animation: grain-pan 8s steps(10) infinite;
+            pointer-events: none;
+        }
+
+        @keyframes grain-pan {
+            0%, 100% { transform: translate(0, 0); }
+            10% { transform: translate(-5%, -10%); }
+            20% { transform: translate(-15%, 5%); }
+            30% { transform: translate(7%, -25%); }
+            40% { transform: translate(-5%, 25%); }
+            50% { transform: translate(-15%, 10%); }
+            60% { transform: translate(15%, 0%); }
+            70% { transform: translate(0%, 15%); }
+            80% { transform: translate(3%, 35%); }
+            90% { transform: translate(-10%, 10%); }
+        }
+
+        /* Bokeh Lights */
+        .bokeh-light {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(40px);
+            opacity: 0;
+            animation: fadeIn 3s ease-out forwards, move-bokeh 20s ease-in-out infinite alternate;
+        }
+
+        .bokeh-light.one {
+            width: 300px; height: 300px;
+            background: #ffb8b8;
+            top: 10%; left: 15%;
+            animation-delay: 1s, 0s;
+        }
+        .bokeh-light.two {
+            width: 250px; height: 250px;
+            background: #e8c07a88;
+            bottom: 5%; right: 10%;
+            animation-delay: 2s, 2s;
+            animation-duration: 3s, 25s;
+        }
+        .bokeh-light.three {
+            width: 200px; height: 200px;
+            background: #fdd5d5b3;
+            top: 50%; right: 30%;
+            animation-delay: 1.5s, 4s;
+            animation-duration: 3s, 18s;
+        }
+
+        @keyframes move-bokeh {
+            from { transform: translate(0, 0) scale(1); }
+            to { transform: translate(40px, -60px) scale(1.1); }
+        }
+
+        /* Particle Canvas */
+        #particle-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+            opacity: 0.15;
+        }
+        
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 15;
+        }
+
+
+        .content-wrapper {
+            position: relative;
+            z-index: 10;
+            text-align: center;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100%;
+        }
+
+        /* Main Elements */
+        .headline, .countdown-container, .subline, .final-message, .surprise-button {
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeIn-up 1s ease-out forwards;
+        }
+
+        .headline {
+            font-family: 'Great Vibes', cursive;
+            font-size: clamp(2rem, 6vw, 3.5rem);
+            color: var(--text-cursive);
+            font-weight: normal;
+            margin-bottom: 2rem;
+            animation-delay: 1s;
+        }
+
+        .countdown-container {
+            display: flex;
+            justify-content: center;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+            animation-delay: 1.5s;
+        }
+
+        .time-block {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .time-digit {
+            font-family: 'Poppins', sans-serif;
+            font-weight: 600;
+            font-size: clamp(2.5rem, 10vw, 5rem);
+            line-height: 1;
+            color: var(--text-timer);
+            transition: text-shadow 0.3s ease-in-out, transform 0.3s ease-in-out;
+            animation: heartbeat 2s ease-in-out infinite;
+        }
+
+        .time-digit:hover {
+            text-shadow: 0 0 10px var(--glow-gold), 0 0 20px var(--glow-gold), 0 0 35px #e8c07a4a;
+            transform: scale(1.05);
+        }
+
+        .time-label {
+            font-size: clamp(0.7rem, 2vw, 0.9rem);
+            color: var(--text-subline);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .subline {
+            font-family: 'Poppins', sans-serif;
+            font-weight: 300;
+            font-size: clamp(0.8rem, 2.5vw, 1rem);
+            color: var(--text-subline);
+            font-variant: small-caps;
+            letter-spacing: 1px;
+            animation-delay: 2s;
+        }
+
+        /* Countdown Finished State */
+        .final-message {
+            font-family: 'Great Vibes', cursive;
+            font-size: clamp(2.5rem, 8vw, 4.5rem);
+            color: var(--text-cursive);
+            font-weight: normal;
+            margin-bottom: 2rem;
+            animation-delay: 0.5s; /* Faster fade-in after transition */
+        }
+        
+        .surprise-button {
+            font-family: 'Poppins', sans-serif;
+            background: var(--button-bg);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: var(--text-cursive);
+            padding: 1rem 2rem;
+            border-radius: 50px;
+            text-decoration: none;
+            font-size: clamp(1rem, 3vw, 1.2rem);
+            cursor: pointer;
+            transition: background 0.3s ease, transform 0.3s ease, box-shadow 0.3s ease;
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            animation-delay: 1s;
+        }
+
+        .surprise-button:hover {
+            background: var(--button-hover-bg);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        /* Hide/show transition classes */
+        .hidden {
+            display: none !important;
+        }
+        .fade-out {
+            animation: fadeOut 1s ease-in forwards;
+        }
+
+        /* Music Toggle */
+        .music-toggle {
+            position: fixed;
+            bottom: 25px;
+            right: 25px;
+            width: 45px;
+            height: 45px;
+            background: var(--button-bg);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            z-index: 100;
+            backdrop-filter: blur(5px);
+            transition: all 0.3s ease;
+            opacity: 0;
+            animation: fadeIn 1.5s 2.5s ease-out forwards;
+        }
+        
+        .music-toggle.playing {
+            box-shadow: 0 0 10px var(--glow-gold), 0 0 20px var(--glow-gold);
+        }
+
+        .music-toggle svg {
+            width: 20px;
+            height: 20px;
+            fill: var(--text-cursive);
+            transition: opacity 0.3s ease;
+        }
+
+        .music-toggle .icon-pause {
+            display: none;
+        }
+        
+        .music-toggle.playing .icon-play {
+            display: none;
+        }
+
+        .music-toggle.playing .icon-pause {
+            display: block;
+        }
+
+
+        /* Animations */
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+
+        @keyframes fadeIn-up {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes fadeOut {
+            to {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+        }
+
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+
+    </style>
+</head>
+<body>
+    <!-- Background Effects -->
+    <div class="overlay vignette"></div>
+    <div class="overlay grain"></div>
+    <div class="overlay bokeh">
+        <div class="bokeh-light one"></div>
+        <div class="bokeh-light two"></div>
+        <div class="bokeh-light three"></div>
+    </div>
+    <canvas id="particle-canvas"></canvas>
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- Main Content -->
+    <div class="content-wrapper">
+        <div id="countdown-content">
+            <h1 class="headline" id="headline"></h1>
+            <div class="countdown-container">
+                <div class="time-block">
+                    <span id="days" class="time-digit">00</span>
+                    <span class="time-label">Days</span>
+                </div>
+                <div class="time-block">
+                    <span id="hours" class="time-digit">00</span>
+                    <span class="time-label">Hours</span>
+                </div>
+                <div class="time-block">
+                    <span id="minutes" class="time-digit">00</span>
+                    <span class="time-label">Minutes</span>
+                </div>
+                <div class="time-block">
+                    <span id="seconds" class="time-digit">00</span>
+                    <span class="time-label">Seconds</span>
+                </div>
+            </div>
+            <p class="subline" id="subline"></p>
+        </div>
+
+        <div id="finished-content" class="hidden">
+            <h2 class="final-message" id="final-message"></h2>
+            <a href="#" class="surprise-button">Open your surprise 💌</a>
+        </div>
+    </div>
+    
+    <!-- Music Player -->
+    <audio id="background-music" loop></audio>
+    <div class="music-toggle" id="music-toggle">
+        <!-- Play Icon -->
+        <svg class="icon-play" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg>
+        <!-- Pause Icon -->
+        <svg class="icon-pause" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><path d="M48 64C21.5 64 0 85.5 0 112V400c0 26.5 21.5 48 48 48H80c26.5 0 48-21.5 48-48V112c0-26.5-21.5-48-48-48H48zm192 0c-26.5 0-48 21.5-48 48V400c0 26.5 21.5 48 48 48h32c26.5 0 48-21.5 48-48V112c0-26.5-21.5-48-48-48H240z"/></svg>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- Get CSS Variables for configuration ---
+            const rootStyles = getComputedStyle(document.documentElement);
+            const targetDateStr = rootStyles.getPropertyValue('--target-date').trim().replace(/['"]+/g, '');
+            const headlineText = rootStyles.getPropertyValue('--headline-text').trim().replace(/['"]+/g, '');
+            const sublineText = rootStyles.getPropertyValue('--subline-text').trim().replace(/['"]+/g, '');
+            const finalMessageText = rootStyles.getPropertyValue('--final-message-text').trim().replace(/['"]+/g, '');
+            const audioSrc = rootStyles.getPropertyValue('--audio-src').trim().replace(/['"]+/g, '');
+
+            // --- Apply text content from CSS variables ---
+            document.getElementById('headline').textContent = headlineText;
+            document.getElementById('subline').textContent = sublineText;
+            document.getElementById('final-message').textContent = finalMessageText;
+            
+            const audio = document.getElementById('background-music');
+            audio.src = audioSrc;
+
+            // --- Countdown Logic ---
+            const daysEl = document.getElementById('days');
+            const hoursEl = document.getElementById('hours');
+            const minutesEl = document.getElementById('minutes');
+            const secondsEl = document.getElementById('seconds');
+            
+            const targetDate = new Date(targetDateStr).getTime();
+
+            const updateCountdown = () => {
+                const now = new Date().getTime();
+                const distance = targetDate - now;
+
+                if (distance <= 0) {
+                    clearInterval(countdownInterval);
+                    handleCountdownFinish();
+                    return;
+                }
+
+                const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+                const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+                daysEl.textContent = String(days).padStart(2, '0');
+                hoursEl.textContent = String(hours).padStart(2, '0');
+                minutesEl.textContent = String(minutes).padStart(2, '0');
+                secondsEl.textContent = String(seconds).padStart(2, '0');
+            };
+
+            const countdownInterval = setInterval(updateCountdown, 1000);
+            updateCountdown(); // Initial call
+
+            // --- Countdown Finish Handler ---
+            const handleCountdownFinish = () => {
+                const countdownContent = document.getElementById('countdown-content');
+                const finishedContent = document.getElementById('finished-content');
+                
+                countdownContent.classList.add('fade-out');
+                document.body.classList.add('countdown-finished');
+
+                setTimeout(() => {
+                    countdownContent.classList.add('hidden');
+                    finishedContent.classList.remove('hidden');
+                    triggerConfetti();
+                }, 1000); // Match animation duration
+            };
+            
+            // --- Music Toggle ---
+            const musicToggle = document.getElementById('music-toggle');
+            musicToggle.addEventListener('click', () => {
+                if (audio.paused) {
+                    audio.play().catch(e => console.error("Audio playback failed:", e));
+                    musicToggle.classList.add('playing');
+                } else {
+                    audio.pause();
+                    musicToggle.classList.remove('playing');
+                }
+            });
+
+
+            // --- Golden Dust Particle Animation ---
+            const particleCanvas = document.getElementById('particle-canvas');
+            const ptx = particleCanvas.getContext('2d');
+            particleCanvas.width = window.innerWidth;
+            particleCanvas.height = window.innerHeight;
+
+            let particles = [];
+            const particleCount = 50;
+            
+            class Particle {
+                constructor() {
+                    this.x = Math.random() * particleCanvas.width;
+                    this.y = Math.random() * particleCanvas.height;
+                    this.size = Math.random() * 1.5 + 0.5;
+                    this.speedY = Math.random() * 0.5 + 0.1;
+                }
+                update() {
+                    this.y -= this.speedY;
+                    if (this.y < 0) {
+                        this.y = particleCanvas.height;
+                        this.x = Math.random() * particleCanvas.width;
+                    }
+                }
+                draw() {
+                    ptx.fillStyle = 'rgba(232, 192, 122, 0.8)';
+                    ptx.beginPath();
+                    ptx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    ptx.fill();
+                }
+            }
+
+            function initParticles() {
+                for (let i = 0; i < particleCount; i++) {
+                    particles.push(new Particle());
+                }
+            }
+
+            function animateParticles() {
+                ptx.clearRect(0, 0, particleCanvas.width, particleCanvas.height);
+                for (let i = 0; i < particles.length; i++) {
+                    particles[i].update();
+                    particles[i].draw();
+                }
+                requestAnimationFrame(animateParticles);
+            }
+
+            initParticles();
+            animateParticles();
+
+            // --- Confetti Animation ---
+            const confettiCanvas = document.getElementById('confetti-canvas');
+            const cftx = confettiCanvas.getContext('2d');
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+
+            let confettiPieces = [];
+            const confettiColors = ['#fdd5d5', '#e8c07a', '#fff4ed', '#ffb8b8'];
+
+            class ConfettiPiece {
+                constructor(x, y) {
+                    this.x = x;
+                    this.y = y;
+                    this.size = Math.random() * 8 + 4;
+                    this.color = confettiColors[Math.floor(Math.random() * confettiColors.length)];
+                    this.vx = Math.random() * 8 - 4;
+                    this.vy = Math.random() * -15 - 5;
+                    this.gravity = 0.3;
+                    this.opacity = 1;
+                    this.angle = Math.random() * Math.PI * 2;
+                    this.spin = Math.random() * 0.1 - 0.05;
+                }
+                update() {
+                    this.vy += this.gravity;
+                    this.x += this.vx;
+                    this.y += this.vy;
+                    this.angle += this.spin;
+                    this.opacity -= 0.005;
+                }
+                draw() {
+                    cftx.save();
+                    cftx.translate(this.x, this.y);
+                    cftx.rotate(this.angle);
+                    cftx.fillStyle = this.color;
+                    cftx.globalAlpha = this.opacity;
+                    cftx.fillRect(-this.size / 2, -this.size / 2, this.size, this.size);
+                    cftx.restore();
+                }
+            }
+
+            function triggerConfetti() {
+                const burstX = confettiCanvas.width / 2;
+                const burstY = confettiCanvas.height / 2;
+                for (let i = 0; i < 150; i++) {
+                    confettiPieces.push(new ConfettiPiece(burstX, burstY));
+                }
+                if (!isAnimatingConfetti) animateConfetti();
+            }
+            
+            let isAnimatingConfetti = false;
+            function animateConfetti() {
+                isAnimatingConfetti = true;
+                cftx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+                confettiPieces = confettiPieces.filter(p => p.opacity > 0);
+                for(let i = 0; i < confettiPieces.length; i++) {
+                    confettiPieces[i].update();
+                    confettiPieces[i].draw();
+                }
+                if (confettiPieces.length > 0) {
+                    requestAnimationFrame(animateConfetti);
+                } else {
+                    isAnimatingConfetti = false;
+                }
+            }
+            
+            // --- Window Resize Handler ---
+            window.addEventListener('resize', () => {
+                particleCanvas.width = window.innerWidth;
+                particleCanvas.height = window.innerHeight;
+                confettiCanvas.width = window.innerWidth;
+                confettiCanvas.height = window.innerHeight;
+                particles = []; // Re-init particles to fit new screen
+                initParticles();
+            });
+        });
+    </script>
+</body>
+</html>
